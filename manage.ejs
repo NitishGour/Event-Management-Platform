@@ -1,0 +1,56 @@
+<%
+  var statusCopy = {
+    confirmed: { label: 'Confirmed', cls: 'badge--ok', text: 'Your seat is confirmed. See you there!' },
+    waitlisted: { label: 'Waitlisted', cls: 'badge--warn', text: 'The event is full, so you are on the waitlist. We will email you if a seat opens up.' },
+    cancelled: { label: 'Cancelled', cls: 'badge--muted', text: 'This registration has been cancelled.' }
+  }[registration.status] || { label: registration.status, cls: 'badge--muted', text: '' };
+%>
+<%- include('../partials/header') %>
+
+<div class="container container--narrow">
+  <div class="panel">
+    <p class="eyebrow">Your registration</p>
+    <h1><%= event.title %></h1>
+    <p class="panel__sub"><%= org.name %></p>
+
+    <p>
+      <span class="badge <%= statusCopy.cls %>"><%= statusCopy.label %></span>
+      <span class="muted"><%= statusCopy.text %></span>
+    </p>
+
+    <dl class="kv">
+      <dt>Name</dt><dd><%= registration.name %></dd>
+      <dt>Email</dt><dd><%= registration.email %></dd>
+      <dt>When</dt><dd><%= event.start_at ? formatDateTime(event.start_at, event.timezone) : 'To be announced' %></dd>
+      <dt>Where</dt><dd><%= event.venue || 'Online' %></dd>
+      <dt>Registered</dt><dd><%= formatDateTime(registration.created_at, 'UTC') %> UTC</dd>
+      <% if (registration.checked_in_at) { %>
+        <dt>Checked in</dt><dd><%= formatDateTime(registration.checked_in_at, 'UTC') %> UTC</dd>
+      <% } %>
+    </dl>
+
+    <% if (answers.length) { %>
+      <h2 class="subhead">Your answers</h2>
+      <dl class="kv">
+        <% answers.forEach(function (answer) { %>
+          <dt><%= answer.label %></dt><dd><%= answer.value || '—' %></dd>
+        <% }) %>
+      </dl>
+    <% } %>
+
+    <div class="panel__actions">
+      <a class="btn btn--outline" href="/events/<%= event.slug %>">Back to event page</a>
+      <% if (registration.status !== 'cancelled') { %>
+        <form method="post" action="/registrations/<%= registration.token %>/cancel" class="inline-form"
+              data-confirm="Cancel your registration for this event?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="btn btn--danger">Cancel registration</button>
+        </form>
+      <% } else { %>
+        <a class="btn btn--primary" href="/events/<%= event.slug %>">Register again</a>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

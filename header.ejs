@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title ? title + ' · Event Platform' : 'Event Platform' %></title>
+  <meta name="description" content="Create events, publish a landing page in seconds and collect free registrations.">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__text">Event Platform</span>
+      </a>
+      <nav class="topbar__nav" aria-label="Main">
+        <% if (currentOrg) { %>
+          <a class="navlink <%= currentPath === '/dashboard' ? 'is-active' : '' %>" href="/dashboard">Dashboard</a>
+          <a class="navlink <%= currentPath === '/dashboard/events/new' ? 'is-active' : '' %>" href="/dashboard/events/new">New event</a>
+          <span class="navuser" title="<%= currentOrg.email %>"><%= currentOrg.name %></span>
+          <form action="/logout" method="post" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+          </form>
+        <% } else { %>
+          <a class="navlink" href="/login">Sign in</a>
+          <a class="btn btn--primary btn--sm" href="/signup">Create account</a>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="<%= typeof mainClass !== 'undefined' ? mainClass : '' %>">
+  <% if (flashes && flashes.length) { %><%- include('flash') %><% } %>

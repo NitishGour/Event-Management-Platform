@@ -1,0 +1,106 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <div class="container hero__inner">
+    <div>
+      <p class="eyebrow">Free registration · No payment gateway needed</p>
+      <h1>Publish an event page and start taking sign-ups today.</h1>
+      <p class="lede">
+        Create an organization account, build your event with a custom sign-up form,
+        share one public link, and watch the registrations roll in. Everything is free —
+        so there is nothing to charge anyone for.
+      </p>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="/signup">Create your account</a>
+        <a class="btn btn--outline btn--lg" href="#upcoming">Browse upcoming events</a>
+      </div>
+      <dl class="hero__stats">
+        <div><dt>Organizations</dt><dd><%= stats.orgs %></dd></div>
+        <div><dt>Published events</dt><dd><%= stats.events %></dd></div>
+        <div><dt>Registrations</dt><dd><%= stats.registrations %></dd></div>
+      </dl>
+    </div>
+    <div class="hero__art" aria-hidden="true">
+      <div class="ticket">
+        <div class="ticket__stub">FREE</div>
+        <div class="ticket__body">
+          <span class="ticket__tag">You're registered</span>
+          <strong>Product Meetup #12</strong>
+          <span class="ticket__row">Thu · 19:00 · The Loft</span>
+          <span class="ticket__row ticket__row--muted">Confirmation email sent</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="section__title">Everything you need to run free events</h2>
+    <div class="grid grid--3">
+      <article class="card">
+        <h3>A landing page per event</h3>
+        <p>Every event gets its own public page with a banner, schedule, venue and a sign-up form. Share the link anywhere.</p>
+      </article>
+      <article class="card">
+        <h3>Your own questions</h3>
+        <p>Add short text, paragraph, dropdown and checkbox questions to the registration form. Required fields are enforced.</p>
+      </article>
+      <article class="card">
+        <h3>Capacity and waitlists</h3>
+        <p>Set a seat limit. When it fills up, new sign-ups join a waitlist and are promoted automatically when someone cancels.</p>
+      </article>
+      <article class="card">
+        <h3>Attendee management</h3>
+        <p>Search and filter your attendee list, mark people as checked in at the door, and export everything to CSV.</p>
+      </article>
+      <article class="card">
+        <h3>Confirmation emails</h3>
+        <p>Attendees get a confirmation with the details and a private link to manage or cancel their registration.</p>
+      </article>
+      <article class="card">
+        <h3>Always free</h3>
+        <p>Registrations are free, so there is no checkout flow to configure, no fees and no payment provider to connect.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section--muted" id="upcoming">
+  <div class="container">
+    <h2 class="section__title">Upcoming public events</h2>
+    <% if (!upcoming.length) { %>
+      <div class="empty">
+        <p>No events have been published yet.</p>
+        <a class="btn btn--primary" href="/signup">Be the first to publish one</a>
+      </div>
+    <% } else { %>
+      <div class="grid grid--3">
+        <% upcoming.forEach(function (event) { %>
+          <article class="card card--event">
+            <% if (event.banner_url) { %>
+              <img class="card__banner" src="<%= event.banner_url %>" alt="">
+            <% } else { %>
+              <div class="card__banner card__banner--placeholder" aria-hidden="true"><%= event.title.slice(0, 1).toUpperCase() %></div>
+            <% } %>
+            <div class="card__body">
+              <p class="card__meta"><%= event.org_name %></p>
+              <h3><a href="/events/<%= event.slug %>"><%= event.title %></a></h3>
+              <p class="card__meta">
+                <%= event.start_at ? formatDateTime(event.start_at, event.timezone) : 'Date to be announced' %>
+                <% if (event.venue) { %> · <%= event.venue %><% } %>
+              </p>
+              <% if (event.summary) { %><p class="card__text"><%= event.summary %></p><% } %>
+              <p class="card__foot">
+                <span class="badge badge--free">Free</span>
+                <span class="card__meta"><%= event.confirmed_count %><%= event.capacity ? ' / ' + event.capacity : '' %> registered</span>
+              </p>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

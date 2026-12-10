@@ -1,0 +1,5 @@
+<div class="container flash-stack">
+  <% flashes.forEach(function (flash) { %>
+    <div class="flash flash--<%= flash.type %>" role="status"><%= flash.message %></div>
+  <% }) %>
+</div>

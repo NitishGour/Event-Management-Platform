@@ -1,0 +1,140 @@
+<%
+  var statusBadge = { draft: 'badge--muted', published: 'badge--ok', closed: 'badge--warn' };
+  var publicUrl = appUrl + '/events/' + event.slug;
+  var statusButton = event.status === 'published'
+    ? { status: 'closed', label: 'Close registration' }
+    : { status: 'published', label: 'Publish event' };
+%>
+<%- include('../partials/header') %>
+
+<div class="container">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow"><a href="/dashboard">Dashboard</a> / Event</p>
+      <h1><%= event.title %> <span class="badge <%= statusBadge[event.status] || 'badge--muted' %>"><%= event.status %></span></h1>
+      <p class="muted">
+        <%= event.start_at ? formatDateTime(event.start_at, event.timezone) : 'No date set' %>
+        <% if (event.venue) { %> · <%= event.venue %><% } %>
+      </p>
+    </div>
+    <div class="row-actions">
+      <a class="btn btn--outline" href="/dashboard/events/<%= event.id %>/edit">Edit</a>
+      <a class="btn btn--outline" href="/dashboard/events/<%= event.id %>/registrations">Attendees</a>
+      <% if (event.status !== 'draft') { %>
+        <a class="btn btn--outline" href="/events/<%= event.slug %>" target="_blank" rel="noopener">View public page</a>
+      <% } %>
+    </div>
+  </div>
+
+  <section class="panel panel--share">
+    <h2>Public registration link</h2>
+    <p class="muted">Share this link anywhere. Anyone who opens it can register for free.</p>
+    <% if (event.status === 'draft') { %>
+      <p class="flash flash--info inline-flash">This event is still a draft — the public page returns “not found” until you publish it.</p>
+    <% } %>
+    <div class="copy-row">
+      <input type="text" value="<%= publicUrl %>" readonly data-copy-source>
+      <button type="button" class="btn btn--primary" data-copy-target="<%= publicUrl %>">Copy link</button>
+    </div>
+  </section>
+
+  <div class="stat-row">
+    <div class="stat">
+      <span class="stat__label">Confirmed</span>
+      <strong class="stat__value"><%= stats.confirmed %><% if (event.capacity) { %><span class="stat__of">/<%= event.capacity %></span><% } %></strong>
+    </div>
+    <div class="stat"><span class="stat__label">Waitlisted</span><strong class="stat__value"><%= stats.waitlisted %></strong></div>
+    <div class="stat"><span class="stat__label">Checked in</span><strong class="stat__value"><%= stats.checkedIn %></strong></div>
+    <div class="stat">
+      <span class="stat__label">Seats left</span>
+      <strong class="stat__value"><%= event.capacity ? Math.max(0, event.capacity - stats.confirmed) : '∞' %></strong>
+    </div>
+  </div>
+
+  <div class="grid grid--2">
+    <section class="panel">
+      <h2>Lifecycle</h2>
+      <p class="muted">
+        <% if (event.status === 'published') { %>
+          The public page is live and accepting registrations.
+        <% } else if (event.status === 'closed') { %>
+          Registration is closed. The page stays online and shows that sign-ups have ended.
+        <% } else { %>
+          Draft events are hidden. Publish when you are ready to share the link.
+        <% } %>
+      </p>
+      <div class="panel__actions">
+        <form method="post" action="/dashboard/events/<%= event.id %>/status" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="status" value="<%= statusButton.status %>">
+          <button type="submit" class="btn btn--primary"><%= statusButton.label %></button>
+        </form>
+        <% if (event.status !== 'draft') { %>
+          <form method="post" action="/dashboard/events/<%= event.id %>/status" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="status" value="draft">
+            <button type="submit" class="btn btn--ghost">Move to draft</button>
+          </form>
+        <% } %>
+      </div>
+      <hr class="sep">
+      <form method="post" action="/dashboard/events/<%= event.id %>/delete" class="inline-form"
+            data-confirm="Delete this event and all of its registrations? This cannot be undone.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--danger">Delete event</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Registration questions</h2>
+      <% if (!fields.length) { %>
+        <p class="muted">No custom questions — the form only asks for name and email.</p>
+      <% } else { %>
+        <ol class="plain-list">
+          <% fields.forEach(function (field) { %>
+            <li>
+              <span class="strong"><%= field.label %></span>
+              <span class="badge badge--muted"><%= field.field_type %></span>
+              <% if (field.required) { %><span class="badge badge--warn">required</span><% } %>
+            </li>
+          <% }) %>
+        </ol>
+      <% } %>
+      <p><a class="btn btn--outline btn--sm" href="/dashboard/events/<%= event.id %>/edit">Edit questions</a></p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Latest registrations</h2>
+      <a class="btn btn--outline btn--sm" href="/dashboard/events/<%= event.id %>/registrations">Manage all attendees</a>
+    </div>
+    <% if (!registrations.length) { %>
+      <p class="muted">Nobody has registered yet. Share the public link to get started.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table table--compact">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Status</th><th>Registered</th></tr>
+          </thead>
+          <tbody>
+            <% registrations.forEach(function (registration) { %>
+              <tr>
+                <td><%= registration.name %></td>
+                <td class="muted"><%= registration.email %></td>
+                <td>
+                  <span class="badge <%= registration.status === 'confirmed' ? 'badge--ok' : (registration.status === 'waitlisted' ? 'badge--warn' : 'badge--muted') %>">
+                    <%= registration.status %>
+                  </span>
+                </td>
+                <td class="muted nowrap"><%= formatDateTime(registration.created_at, 'UTC') %> UTC</td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
+
+<%- include('../partials/footer') %>

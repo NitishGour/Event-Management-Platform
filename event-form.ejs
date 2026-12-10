@@ -1,0 +1,217 @@
+<%
+  var isEdit = mode === 'edit';
+  var action = isEdit ? '/dashboard/events/' + event.id : '/dashboard/events';
+  var banner = isEdit ? event.banner_url : null;
+%>
+<%- include('../partials/header') %>
+
+<div class="container">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow"><%= isEdit ? 'Edit event' : 'New event' %></p>
+      <h1><%= isEdit ? values.title : 'Create an event' %></h1>
+    </div>
+    <a class="btn btn--outline" href="<%= isEdit ? '/dashboard/events/' + event.id : '/dashboard' %>">Cancel</a>
+  </div>
+
+  <form method="post" action="<%= action %>" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <section class="panel">
+      <h2>Event details</h2>
+
+      <div class="field">
+        <label for="title">Event title <span class="req">*</span></label>
+        <input id="title" name="title" value="<%= values.title || '' %>"
+               class="<%= errors.title ? 'is-invalid' : '' %>" required autofocus>
+        <% if (errors.title) { %><p class="error"><%= errors.title %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="summary">Short summary</label>
+        <input id="summary" name="summary" value="<%= values.summary || '' %>" maxlength="200"
+               placeholder="One line shown on cards and search results">
+        <p class="hint">Up to 200 characters.</p>
+      </div>
+
+      <div class="field">
+        <label for="description">Full description</label>
+        <textarea id="description" name="description" rows="8"
+                  placeholder="What is the event about? Who should come?"><%= values.description || '' %></textarea>
+        <p class="hint">Line breaks are preserved on the public page.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>When and where</h2>
+      <div class="grid grid--2">
+        <div class="field">
+          <label for="start_at">Starts</label>
+          <input id="start_at" name="start_at" type="datetime-local" value="<%= values.start_at || '' %>"
+                 class="<%= errors.start_at ? 'is-invalid' : '' %>">
+          <% if (errors.start_at) { %><p class="error"><%= errors.start_at %></p><% } %>
+        </div>
+        <div class="field">
+          <label for="end_at">Ends</label>
+          <input id="end_at" name="end_at" type="datetime-local" value="<%= values.end_at || '' %>"
+                 class="<%= errors.end_at ? 'is-invalid' : '' %>">
+          <% if (errors.end_at) { %><p class="error"><%= errors.end_at %></p><% } %>
+        </div>
+      </div>
+
+      <div class="grid grid--2">
+        <div class="field">
+          <label for="timezone">Timezone</label>
+          <select id="timezone" name="timezone">
+            <% timezones.forEach(function (zone) { %>
+              <option value="<%= zone %>" <%= values.timezone === zone ? 'selected' : '' %>><%= zone %></option>
+            <% }) %>
+          </select>
+          <p class="hint">Used when showing the date on the public page.</p>
+        </div>
+        <div class="field">
+          <label for="venue">Venue or location</label>
+          <input id="venue" name="venue" value="<%= values.venue || '' %>"
+                 placeholder="e.g. The Loft, 12 River Street — or 'Online'">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Capacity</h2>
+      <div class="grid grid--2">
+        <div class="field">
+          <label for="capacity">Seat limit</label>
+          <input id="capacity" name="capacity" inputmode="numeric" value="<%= values.capacity || '' %>"
+                 class="<%= errors.capacity ? 'is-invalid' : '' %>" placeholder="Leave blank for unlimited">
+          <% if (errors.capacity) { %><p class="error"><%= errors.capacity %></p><% } %>
+        </div>
+        <div class="field field--check">
+          <label class="check">
+            <input type="checkbox" name="allow_waitlist" value="1"
+                   <%= values.allow_waitlist ? 'checked' : '' %>>
+            <span>Open a waitlist when the event is full</span>
+          </label>
+          <p class="hint">Waitlisted people are promoted automatically when a confirmed attendee cancels.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Banner image</h2>
+      <% if (banner) { %>
+        <div class="banner-preview">
+          <img src="<%= banner %>" alt="Current banner">
+          <label class="check">
+            <input type="checkbox" name="remove_banner" value="1">
+            <span>Remove the current banner</span>
+          </label>
+        </div>
+      <% } %>
+      <div class="field">
+        <label for="banner">Upload a new banner</label>
+        <input id="banner" name="banner" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+        <p class="hint">JPG, PNG, WEBP or GIF, up to 4 MB. Stored locally on this server.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Registration questions</h2>
+      <p class="muted">
+        Name and email are always collected. Add your own questions below — they appear on the
+        public sign-up form in this order.
+      </p>
+
+      <div id="field-builder" class="field-builder" data-next-index="<%= fields.length %>">
+        <% fields.forEach(function (field, index) { %>
+          <div class="field-row">
+            <div class="field-row__head">
+              <span class="field-row__num"><%= index + 1 %></span>
+              <button type="button" class="btn btn--ghost btn--sm" data-remove-field>Remove</button>
+            </div>
+            <div class="grid grid--2">
+              <div class="field">
+                <label>Question</label>
+                <input name="field_label[<%= index %>]" value="<%= field.label %>" placeholder="e.g. Dietary requirements">
+              </div>
+              <div class="field">
+                <label>Type</label>
+                <select name="field_type[<%= index %>]" data-field-type>
+                  <% fieldTypes.forEach(function (type) { %>
+                    <option value="<%= type.value %>" <%= field.field_type === type.value ? 'selected' : '' %>><%= type.label %></option>
+                  <% }) %>
+                </select>
+              </div>
+            </div>
+            <div class="field" data-options-wrap>
+              <label>Options (one per line)</label>
+              <textarea name="field_options[<%= index %>]" rows="3" placeholder="Yes&#10;No&#10;Maybe"><%= field.optionsText %></textarea>
+              <p class="hint">Only used for dropdown questions.</p>
+            </div>
+            <label class="check">
+              <%# Hidden field keeps every index present so an unchecked box in an
+                   earlier row cannot shift the submitted values onto the wrong row. %>
+              <input type="hidden" name="field_required[<%= index %>]" value="">
+              <input type="checkbox" name="field_required[<%= index %>]" value="1" <%= field.required ? 'checked' : '' %>>
+              <span>Required</span>
+            </label>
+          </div>
+        <% }) %>
+      </div>
+
+      <template id="field-row-template">
+        <div class="field-row">
+          <div class="field-row__head">
+            <span class="field-row__num"></span>
+            <button type="button" class="btn btn--ghost btn--sm" data-remove-field>Remove</button>
+          </div>
+          <div class="grid grid--2">
+            <div class="field">
+              <label>Question</label>
+              <input data-name="field_label" placeholder="e.g. Dietary requirements">
+            </div>
+            <div class="field">
+              <label>Type</label>
+              <select data-name="field_type" data-field-type>
+                <% fieldTypes.forEach(function (type) { %>
+                  <option value="<%= type.value %>"><%= type.label %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+          <div class="field" data-options-wrap>
+            <label>Options (one per line)</label>
+            <textarea data-name="field_options" rows="3" placeholder="Yes&#10;No&#10;Maybe"></textarea>
+            <p class="hint">Only used for dropdown questions.</p>
+          </div>
+          <label class="check">
+            <input type="hidden" data-name="field_required" value="">
+            <input type="checkbox" data-name="field_required" value="1">
+            <span>Required</span>
+          </label>
+        </div>
+      </template>
+
+      <button type="button" class="btn btn--outline" id="add-field">+ Add question</button>
+    </section>
+
+    <section class="panel">
+      <h2>Visibility</h2>
+      <div class="field">
+        <label for="status">Event status</label>
+        <select id="status" name="status">
+          <option value="draft" <%= values.status === 'draft' ? 'selected' : '' %>>Draft — hidden from the public</option>
+          <option value="published" <%= values.status === 'published' ? 'selected' : '' %>>Published — open for registrations</option>
+          <option value="closed" <%= values.status === 'closed' ? 'selected' : '' %>>Closed — visible, but no new registrations</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary btn--lg"><%= isEdit ? 'Save changes' : 'Create event' %></button>
+      <a class="btn btn--outline btn--lg" href="<%= isEdit ? '/dashboard/events/' + event.id : '/dashboard' %>">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,77 @@
+<%
+  var statusBadge = { draft: 'badge--muted', published: 'badge--ok', closed: 'badge--warn' };
+%>
+<%- include('../partials/header') %>
+
+<div class="container">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Dashboard</p>
+      <h1><%= currentOrg.name %></h1>
+      <p class="muted">Signed in as <%= currentOrg.email %></p>
+    </div>
+    <a class="btn btn--primary" href="/dashboard/events/new">+ New event</a>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><span class="stat__label">Events</span><strong class="stat__value"><%= totals.events %></strong></div>
+    <div class="stat"><span class="stat__label">Published</span><strong class="stat__value"><%= totals.published %></strong></div>
+    <div class="stat"><span class="stat__label">Confirmed registrations</span><strong class="stat__value"><%= totals.registrations %></strong></div>
+    <div class="stat"><span class="stat__label">On waitlists</span><strong class="stat__value"><%= totals.waitlisted %></strong></div>
+  </div>
+
+  <% if (!events.length) { %>
+    <div class="empty">
+      <h2>No events yet</h2>
+      <p>Create your first event, add your own registration questions, and publish a public page in a couple of minutes.</p>
+      <a class="btn btn--primary" href="/dashboard/events/new">Create your first event</a>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Status</th>
+            <th>When</th>
+            <th class="num">Confirmed</th>
+            <th class="num">Waitlist</th>
+            <th class="num">Checked in</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% events.forEach(function (event) { %>
+            <tr>
+              <td>
+                <a class="strong-link" href="/dashboard/events/<%= event.id %>"><%= event.title %></a>
+                <div class="muted small"><code>/events/<%= event.slug %></code></div>
+              </td>
+              <td><span class="badge <%= statusBadge[event.status] || 'badge--muted' %>"><%= event.status %></span></td>
+              <td class="nowrap">
+                <%= event.start_at ? formatDateTime(event.start_at, event.timezone) : '—' %>
+              </td>
+              <td class="num">
+                <span class="strong"><%= event.confirmed_count %></span>
+                <% if (event.capacity) { %><span class="muted"> / <%= event.capacity %></span><% } %>
+              </td>
+              <td class="num"><%= event.waitlist_count %></td>
+              <td class="num"><%= event.checked_in_count %></td>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <a class="btn btn--ghost btn--sm" href="/dashboard/events/<%= event.id %>/registrations">Attendees</a>
+                  <a class="btn btn--ghost btn--sm" href="/dashboard/events/<%= event.id %>/edit">Edit</a>
+                  <% if (event.status !== 'draft') { %>
+                    <a class="btn btn--ghost btn--sm" href="/events/<%= event.slug %>" target="_blank" rel="noopener">View page</a>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

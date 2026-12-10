@@ -1,0 +1,156 @@
+<%
+  function optionsOf(field) {
+    if (!field.options) return [];
+    try { return JSON.parse(field.options) || []; } catch (e) { return []; }
+  }
+  var closed = !state.isOpen;
+  var waitlistMode = state.isOpen && state.accepting === 'waitlist';
+%>
+<%- include('../partials/header') %>
+
+<section class="event-hero<%= event.banner_url ? ' event-hero--banner' : '' %>"
+         <% if (event.banner_url) { %>style="--banner: url('<%= event.banner_url %>')"<% } %>>
+  <div class="container event-hero__inner">
+    <p class="eyebrow"><%= event.org.name %></p>
+    <h1><%= event.title %></h1>
+    <% if (event.summary) { %><p class="lede"><%= event.summary %></p><% } %>
+    <div class="pill-row">
+      <span class="pill"><%= event.start_at ? formatDateTime(event.start_at, event.timezone) : 'Date to be announced' %></span>
+      <% if (event.venue) { %><span class="pill"><%= event.venue %></span><% } %>
+      <span class="pill pill--free">Free entry</span>
+      <% if (event.status === 'closed') { %><span class="pill pill--warn">Registration closed</span><% } else if (state.isFull && event.allow_waitlist) { %><span class="pill pill--warn">Full — waitlist open</span><% } %>
+    </div>
+  </div>
+</section>
+
+<div class="container event-layout">
+  <div class="event-main">
+    <article class="prose">
+      <h2>About this event</h2>
+      <% if (event.description) { %>
+        <p class="preserve-lines"><%= event.description %></p>
+      <% } else { %>
+        <p class="muted">The organiser has not added a description yet.</p>
+      <% } %>
+    </article>
+
+    <section class="detail-grid">
+      <div class="detail">
+        <h3>When</h3>
+        <p>
+          <%= event.start_at ? formatDateTime(event.start_at, event.timezone) : 'To be announced' %>
+          <% if (event.end_at) { %><br><span class="muted">until <%= formatDateTime(event.end_at, event.timezone) %></span><% } %>
+          <br><span class="muted"><%= event.timezone %></span>
+        </p>
+      </div>
+      <div class="detail">
+        <h3>Where</h3>
+        <p><%= event.venue || 'Online' %></p>
+      </div>
+      <div class="detail">
+        <h3>Capacity</h3>
+        <% if (state.capacity) { %>
+          <p><%= state.confirmed %> of <%= state.capacity %> seats taken
+            <% if (state.waitlisted) { %><br><span class="muted"><%= state.waitlisted %> on the waitlist</span><% } %>
+          </p>
+          <div class="meter" role="img" aria-label="<%= state.confirmed %> of <%= state.capacity %> seats taken">
+            <span style="width: <%= Math.min(100, Math.round((state.confirmed / state.capacity) * 100)) %>%"></span>
+          </div>
+        <% } else { %>
+          <p><%= state.confirmed %> registered<br><span class="muted">No seat limit</span></p>
+        <% } %>
+      </div>
+    </section>
+  </div>
+
+  <aside class="event-side">
+    <div class="panel panel--sticky">
+      <% if (closed) { %>
+        <h2>Registration is closed</h2>
+        <p class="muted">
+          <% if (event.status === 'closed') { %>
+            The organiser has closed sign-ups for this event.
+          <% } else { %>
+            This event is full and is not accepting a waitlist.
+          <% } %>
+        </p>
+      <% } else { %>
+        <h2><%= waitlistMode ? 'Join the waitlist' : 'Register for this event' %></h2>
+        <p class="muted">
+          <% if (waitlistMode) { %>
+            All <%= state.capacity %> seats are taken. Leave your details and we will email you if a seat opens up.
+          <% } else { %>
+            Free to attend. We will email you a confirmation right away.
+          <% } %>
+        </p>
+
+        <% if (errors.form) { %>
+          <div class="flash flash--error" role="alert"><%= errors.form %></div>
+        <% } %>
+
+        <form method="post" action="/events/<%= event.slug %>/register" class="form" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+          <div class="field">
+            <label for="name">Full name <span class="req">*</span></label>
+            <input id="name" name="name" value="<%= values.name || '' %>"
+                   class="<%= errors.name ? 'is-invalid' : '' %>" required>
+            <% if (errors.name) { %><p class="error"><%= errors.name %></p><% } %>
+          </div>
+
+          <div class="field">
+            <label for="email">Email address <span class="req">*</span></label>
+            <input id="email" name="email" type="email" value="<%= values.email || '' %>"
+                   class="<%= errors.email ? 'is-invalid' : '' %>" required>
+            <% if (errors.email) { %><p class="error"><%= errors.email %></p><% } %>
+          </div>
+
+          <% event.fields.forEach(function (field) {
+               var key = 'field_' + field.id;
+               var options = optionsOf(field);
+          %>
+            <div class="field">
+              <% if (field.field_type === 'checkbox') { %>
+                <label class="check">
+                  <input type="checkbox" name="<%= key %>" value="1"
+                         <%= values[key] === 'Yes' ? 'checked' : '' %>>
+                  <span><%= field.label %><% if (field.required) { %> <span class="req">*</span><% } %></span>
+                </label>
+              <% } else { %>
+                <label for="<%= key %>"><%= field.label %><% if (field.required) { %> <span class="req">*</span><% } %></label>
+                <% if (field.field_type === 'textarea') { %>
+                  <textarea id="<%= key %>" name="<%= key %>" rows="4"
+                            class="<%= errors[key] ? 'is-invalid' : '' %>"><%= values[key] || '' %></textarea>
+                <% } else if (field.field_type === 'select') { %>
+                  <select id="<%= key %>" name="<%= key %>" class="<%= errors[key] ? 'is-invalid' : '' %>">
+                    <option value="">Please choose…</option>
+                    <% options.forEach(function (option) { %>
+                      <option value="<%= option %>" <%= values[key] === option ? 'selected' : '' %>><%= option %></option>
+                    <% }) %>
+                  </select>
+                <% } else { %>
+                  <input id="<%= key %>" name="<%= key %>" value="<%= values[key] || '' %>"
+                         class="<%= errors[key] ? 'is-invalid' : '' %>">
+                <% } %>
+              <% } %>
+              <% if (errors[key]) { %><p class="error"><%= errors[key] %></p><% } %>
+            </div>
+          <% }) %>
+
+          <button type="submit" class="btn btn--primary btn--block btn--lg">
+            <%= waitlistMode ? 'Join waitlist' : 'Complete registration' %>
+          </button>
+          <p class="hint center">Free · No payment required</p>
+        </form>
+      <% } %>
+    </div>
+
+    <div class="panel panel--quiet">
+      <h3>Organised by</h3>
+      <p class="muted"><%= event.org.name %></p>
+      <p class="hint">Already registered? Use the link in your confirmation email to manage your spot.</p>
+    </div>
+  </aside>
+</div>
+
+<%- include('../partials/footer') %>

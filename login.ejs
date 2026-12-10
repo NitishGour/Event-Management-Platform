@@ -1,0 +1,36 @@
+<%- include('../partials/header', { mainClass: 'main--centered' }) %>
+
+<div class="container container--narrow">
+  <div class="panel">
+    <h1>Sign in to your dashboard</h1>
+    <p class="panel__sub">Manage your events, attendees and check-ins.</p>
+
+    <% if (errors.form) { %>
+      <div class="flash flash--error" role="alert"><%= errors.form %></div>
+    <% } %>
+
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= next %>">
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+               value="<%= values.email || '' %>" required autofocus>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--block">Sign in</button>
+    </form>
+
+    <p class="panel__foot">
+      New here? <a href="/signup">Create an organization account</a>
+    </p>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

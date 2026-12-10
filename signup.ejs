@@ -1,0 +1,45 @@
+<%- include('../partials/header', { mainClass: 'main--centered' }) %>
+
+<div class="container container--narrow">
+  <div class="panel">
+    <h1>Create your organization account</h1>
+    <p class="panel__sub">Free forever. No card, no payment gateway, no fees per registration.</p>
+
+    <form method="post" action="/signup" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= next %>">
+
+      <div class="field">
+        <label for="name">Organization name</label>
+        <input id="name" name="name" value="<%= values.name || '' %>"
+               class="<%= errors.name ? 'is-invalid' : '' %>" required autofocus>
+        <% if (errors.name) { %><p class="error"><%= errors.name %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="email">Work email</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+               value="<%= values.email || '' %>"
+               class="<%= errors.email ? 'is-invalid' : '' %>" required>
+        <% if (errors.email) { %><p class="error"><%= errors.email %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password"
+               class="<%= errors.password ? 'is-invalid' : '' %>" required>
+        <% if (errors.password) { %><p class="error"><%= errors.password %></p><% } else { %>
+          <p class="hint">At least 8 characters.</p>
+        <% } %>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--block">Create account</button>
+    </form>
+
+    <p class="panel__foot">
+      Already have an account? <a href="/login">Sign in</a>
+    </p>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

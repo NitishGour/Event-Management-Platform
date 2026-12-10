@@ -1,0 +1,118 @@
+<%
+  var statusBadge = { confirmed: 'badge--ok', waitlisted: 'badge--warn', cancelled: 'badge--muted' };
+  var returnQuery = '?q=' + encodeURIComponent(filters.q) + '&status=' + encodeURIComponent(filters.status);
+%>
+<%- include('../partials/header') %>
+
+<div class="container container--wide">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow"><a href="/dashboard">Dashboard</a> / <a href="/dashboard/events/<%= event.id %>"><%= event.title %></a> / Attendees</p>
+      <h1>Attendees</h1>
+      <p class="muted">
+        <%= totalRows %> registration<%= totalRows === 1 ? '' : 's' %><% if (filters.q || filters.status) { %>, <%= rows.length %> matching your filters<% } %>
+      </p>
+    </div>
+    <div class="row-actions">
+      <a class="btn btn--outline" href="/dashboard/events/<%= event.id %>/registrations.csv">Export CSV</a>
+      <a class="btn btn--outline" href="/dashboard/events/<%= event.id %>">Event overview</a>
+    </div>
+  </div>
+
+  <form method="get" action="/dashboard/events/<%= event.id %>/registrations" class="filter-bar">
+    <div class="field field--inline">
+      <label for="q">Search</label>
+      <input id="q" name="q" value="<%= filters.q %>" placeholder="Name, email or an answer">
+    </div>
+    <div class="field field--inline">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        <option value="confirmed" <%= filters.status === 'confirmed' ? 'selected' : '' %>>Confirmed</option>
+        <option value="waitlisted" <%= filters.status === 'waitlisted' ? 'selected' : '' %>>Waitlisted</option>
+        <option value="cancelled" <%= filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn--primary">Apply</button>
+    <% if (filters.q || filters.status) { %>
+      <a class="btn btn--ghost" href="/dashboard/events/<%= event.id %>/registrations">Clear</a>
+    <% } %>
+  </form>
+
+  <% if (!rows.length) { %>
+    <div class="empty">
+      <h2>No matching registrations</h2>
+      <p>
+        <% if (totalRows) { %>Try clearing the filters above.<% } else { %>
+          Once people register through your public page they will appear here.
+        <% } %>
+      </p>
+    </div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Registered</th>
+            <th>Checked in</th>
+            <% columns.forEach(function (column) { %>
+              <th><%= column.label %></th>
+            <% }) %>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach(function (row) { %>
+            <tr>
+              <td class="strong"><%= row.name %></td>
+              <td><a href="mailto:<%= row.email %>"><%= row.email %></a></td>
+              <td><span class="badge <%= statusBadge[row.status] || 'badge--muted' %>"><%= row.status %></span></td>
+              <td class="muted small nowrap"><%= formatDateTime(row.created_at, 'UTC') %></td>
+              <td class="muted small nowrap">
+                <%= row.checked_in_at ? formatDateTime(row.checked_in_at, 'UTC') : '—' %>
+              </td>
+              <% columns.forEach(function (column) { %>
+                <td class="small"><%= row['f' + column.id] || '—' %></td>
+              <% }) %>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <form method="post" action="/dashboard/events/<%= event.id %>/registrations/<%= row.id %>/checkin" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="return_query" value="<%= returnQuery %>">
+                    <button type="submit" class="btn <%= row.checked_in_at ? 'btn--ghost' : 'btn--primary' %> btn--sm">
+                      <%= row.checked_in_at ? 'Undo check-in' : 'Check in' %>
+                    </button>
+                  </form>
+
+                  <form method="post" action="/dashboard/events/<%= event.id %>/registrations/<%= row.id %>/status" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <% if (row.status !== 'confirmed') { %>
+                      <button type="submit" name="status" value="confirmed" class="btn btn--ghost btn--sm">Confirm</button>
+                    <% } %>
+                    <% if (row.status !== 'waitlisted') { %>
+                      <button type="submit" name="status" value="waitlisted" class="btn btn--ghost btn--sm">Waitlist</button>
+                    <% } %>
+                    <% if (row.status !== 'cancelled') { %>
+                      <button type="submit" name="status" value="cancelled" class="btn btn--ghost btn--sm">Cancel</button>
+                    <% } %>
+                  </form>
+
+                  <form method="post" action="/dashboard/events/<%= event.id %>/registrations/<%= row.id %>/delete" class="inline-form"
+                        data-confirm="Permanently remove <%= row.name %> from this event?">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

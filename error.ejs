@@ -1,0 +1,15 @@
+<%- include('../partials/header', { mainClass: 'main--centered' }) %>
+
+<div class="container container--narrow">
+  <div class="panel panel--error">
+    <p class="error-code"><%= status %></p>
+    <h1><%= heading %></h1>
+    <p class="panel__sub"><%= message %></p>
+    <div class="panel__actions">
+      <a class="btn btn--primary" href="/">Back to home</a>
+      <% if (currentOrg) { %><a class="btn btn--outline" href="/dashboard">Go to dashboard</a><% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
